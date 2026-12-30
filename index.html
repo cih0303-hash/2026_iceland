@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>지난 여행 기록</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ink:#24211d;--sub:#6f685e;--bg:#f6f3ec;--card:#fff;--line:#e3ddd1;--accent:#9b2d20;--stay:#1f4e79}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;overflow-wrap:anywhere}
+header{padding:14px 18px;border-bottom:3px solid var(--accent);background:var(--card)}h1{margin:0;font-size:1.25rem}header p{margin:2px 0 0;color:var(--sub);font-size:.9rem}header a{font-size:.85rem;color:var(--stay)}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 18px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;white-space:nowrap}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+main{display:grid;grid-template-columns:minmax(300px,500px) 1fr;gap:14px;padding:0 18px 18px}
+#list{min-width:0}#map{height:calc(100vh - 140px);min-height:360px;border-radius:12px;border:1px solid var(--line);position:sticky;top:10px}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:8px;text-decoration:none;color:inherit}
+.card.stay{border-left-color:var(--stay);background:#eef4fa}.card.note{border-left-color:var(--line);color:var(--sub)}
+.seq{display:inline-block;min-width:22px;text-align:center;font-weight:700;color:#fff;background:var(--accent);border-radius:11px;margin-right:6px;font-size:.8rem}
+.stay .seq{background:var(--stay)}.acts{display:flex;gap:10px;margin-top:6px;font-size:.82rem;align-items:center}.acts a{color:var(--stay)}.acts button{padding:1px 9px}
+details{font-size:.85rem;margin-top:6px;white-space:pre-wrap}.hint{color:var(--sub);font-size:.82rem}
+.pin{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+@media(max-width:760px){main{display:flex;flex-direction:column-reverse;justify-content:flex-end;padding:0 12px 18px}#map{height:42vh;min-height:260px;position:sticky;top:0;z-index:500}}
+.bar{position:relative;height:18px;background:#eee8dc;border-radius:5px;overflow:hidden;margin-top:6px}.bar i{position:absolute;top:0;bottom:0;min-width:2px}
+.ax{display:flex;justify-content:space-between;font-size:.7rem;color:var(--sub)}.chip{display:inline-block;margin-right:10px;font-size:.85rem}.chip i{display:inline-block;width:14px;height:5px;border-radius:3px;margin-right:4px;vertical-align:middle}
+img.poster{width:100%;border-radius:10px;border:1px solid var(--line);margin-bottom:8px}
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.gal figure{margin:0;background:#111;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}.gal img{width:100%;display:block;margin:auto}.gal figcaption{background:var(--card);font-size:.75rem;padding:2px 6px}
+iframe{width:100%;height:620px;border:0;margin-top:8px}
+</style></head><body>
+<header><h1 id="title">지난 여행 기록</h1><p id="period"></p><a id="home" href="index.html" hidden>← 여행 목록</a></header>
+<nav id="tabs"></nav><main><section id="list"></section><div id="map"></div></main>
+<script src="trips.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COL=["#9b2d20","#1f4e79","#b36b00","#2e7d32","#6a3d9a","#00838f","#c2185b","#5d4037","#455a64","#333"];
+const MODE={car:["#e8590c","차"],walk:["#2b8a3e","도보"],bus:["#1971c2","버스"],fly:["#7048e8","비행"],etc:["#666","기타"],gap:["#888","기록 빈 구간"]};
+function moveCard(d){ if(!d.seg||!d.seg.length)return "";
+ const km=Object.entries(d.dist).map(([m,v])=>`<span class="chip"><i style="background:${MODE[m][0]}"></i>${MODE[m][1]} 약 ${v<10?v.toFixed(1):Math.round(v)}km</span>`).join("");
+ const bar=d.move.map(([m,a,b])=>`<i style="left:${a/24*100}%;width:${(b-a)/24*100}%;background:${MODE[m][0]}"></i>`).join("");
+ return `<div class="card"><b>🧭 이동 경로</b><br>${km}<div class="bar">${bar}</div><div class="ax"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div><span class="hint">색칠한 시간 = 이동 기록이 있는 때 (아이슬란드 시각). 거리는 위치 점 사이 직선을 더한 대략값.</span></div>`;}
+let T,tab=0,map,layer,markers=[];
+const id=new URLSearchParams(location.search).get("t");
+const trip=window.TRIPS.find(x=>x.id===id);
+function setMap(){ if(!window.L){$("#map").textContent="지도를 불러오지 못했습니다.";return;}
+ map=L.map("map").setView([64.9,-18.6],6);
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
+ layer=L.layerGroup().addTo(map);}
+function pin(p,label,color,pts){ const m=L.marker(p.ll,{icon:L.divIcon({className:"",iconSize:[24,24],iconAnchor:[12,12],html:`<div class="pin" style="background:${color}">${label}</div>`})}).addTo(layer).bindPopup(esc(p.t)); pts.push(p.ll); return m;}
+function render(){
+ $("#tabs").innerHTML=["전체",...T.days.map(d=>d.n+"일차")].map((l,i)=>`<button data-tab="${i}" class="${i===tab?"on":""}">${l}</button>`).join("");
+ if(layer)layer.clearLayers(); markers=[]; const pts=[]; let html="";
+ if(tab===0){
+  T.days.forEach((d,di)=>{ const c=COL[di%COL.length], line=d.track||d.items.filter(x=>x.ll).map(x=>x.ll);
+   if(layer&&di<9&&line.length){L.polyline(line,{color:c,weight:3,opacity:.8}).addTo(layer);pts.push(...line);
+     const s=d.items.find(x=>x.k==="stay"); if(s)pin(s,d.n,c,pts);}
+   html+=`<button class="card" style="width:100%;text-align:left;white-space:normal;border-left-color:${c}" data-tab="${d.n}"><b>${d.n}일차 · ${esc(d.date)}</b><br>${esc(d.title)}${d.aurora?" 🌌":""}</button>`; });
+  html=`<a href="${esc(trip.id)}-route.png" target="_blank"><img class="poster" alt="전체 여정 그림" src="${esc(trip.id)}-route.png"></a>`+html; html+=`<p class="hint">🌌 = 오로라를 본 날 · 지도의 번호는 그날 숙소</p>`;
+ } else {
+  const d=T.days[tab-1]; let n=0; const line=[];
+  html=`<h2>${d.n}일차 · ${esc(d.date)}<br>${esc(d.title)}</h2>${d.aurora?`<div class="card note">🌌 ${esc(d.aurora)}</div>`:""}`;
+  html+=moveCard(d);
+  const ph=(window.PHOTOS||{})[d.n]||[], mm=(window.MEMO||{})[d.n]||[];
+  if(ph.length)html+=`<div class="gal">${ph.map(([c,u])=>`<figure><img loading="lazy" alt="${esc(c)}" src="${u}"><figcaption>${esc(c)}</figcaption></figure>`).join("")}</div>`;
+  if(mm.length)html+=`<div class="card"><b>💬 영상 속 메모</b>${mm.map(x=>`<div>· ${esc(x)}</div>`).join("")}</div>`;
+  d.items.forEach(x=>{ let num="",i=-1;
+   if(x.ll){ num=x.k==="stay"?"🏠":++n; line.push(x.ll); if(layer){i=markers.push(pin(x,num,x.k==="stay"?"#1f4e79":"#9b2d20",pts))-1;} }
+   html+=`<div class="card ${x.k}">${num!==""?`<span class="seq">${num}</span>`:""}${esc(x.t)}${x.more?`<details><summary>프로그램 보기</summary>${esc(x.more)}</details>`:""}
+   ${x.ll?`<div class="acts">${i>=0?`<button data-m="${i}">지도에서 보기</button>`:""}<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${x.ll.join(",")}">Google 지도</a>${x.src==="추정"?'<span class="hint">위치 대략</span>':""}</div>`:""}</div>`; });
+  if(layer&&!d.track&&line.length>1)L.polyline(line,{color:"#9b2d20",weight:3,opacity:.5,dashArray:"6 8"}).addTo(layer);
+  if(layer&&d.seg)d.seg.forEach(([m,g])=>{L.polyline(g,{color:MODE[m][0],weight:m==="gap"?2:4,dashArray:m==="gap"?"4 7":m==="walk"?"1 7":null}).addTo(layer);pts.push(...g);});
+  if(d.meals)html+=`<div class="card">🍽 ${esc(d.meals)}</div>`;
+  html+=(d.links||[]).map((u,i)=>`<div class="card"><details data-v="${esc(u)}"><summary>🎬 여행 영상 ${i+1} 보기</summary></details><div class="acts"><a target="_blank" rel="noopener" href="${esc(u)}">Instagram에서 열기</a></div></div>`).join("");
+  html+=`<p class="hint">${d.track?"선은 구글 타임라인 기록이며 이동수단은 구글의 추정입니다(추정이 없는 구간은 속도로 판단).":""} 번호는 블로그에 적은 순서입니다.</p>`;
+ }
+ $("#list").innerHTML=html; if(map&&pts.length)map.fitBounds(pts,{padding:[25,25],maxZoom:14});
+}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.tab!==undefined){tab=+b.dataset.tab;render();scrollTo(0,0);}
+ else if(b.dataset.m!==undefined){const m=markers[+b.dataset.m];map.setView(m.getLatLng(),14);m.openPopup();}});
+document.addEventListener("toggle",e=>{const x=e.target;if(x.open&&x.dataset.v&&!x.querySelector("iframe")){const f=document.createElement("iframe");f.src=x.dataset.v+"embed/";f.allowFullscreen=true;x.appendChild(f);}},true);
+if(trip){const s=document.createElement("script");s.src=trip.id+".js";
+ s.onload=()=>{const q=document.createElement("script");q.src=trip.id+"-photos.js";q.onload=()=>T&&render();document.body.appendChild(q);T=window.TRIP;$("#title").textContent=T.title;$("#period").textContent=T.period;$("#home").hidden=false;setMap();render();};
+ s.onerror=()=>$("#list").textContent="여행 데이터를 불러오지 못했습니다.";document.body.appendChild(s);}
+else{$("#map").hidden=true;$("#list").innerHTML=window.TRIPS.map(x=>`<a class="card" href="?t=${encodeURIComponent(x.id)}"><b>${esc(x.title)}</b><br><span class="hint">${esc(x.period)}</span></a>`).join("");}
+</script></body></html>
