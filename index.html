@@ -31,7 +31,7 @@ nav a{border:1px solid var(--line);background:var(--card);color:var(--ink);borde
 </style></head><body>
 <header><h1 id="title">나의 여행 · 답사 기록</h1><p id="period"></p><a id="home" href="index.html" hidden>← 전체 목록</a></header>
 <nav id="tabs"></nav><main><section id="list"></section><div id="map"></div></main>
-<script src="trips.js?v=4"></script>
+<script src="trips.js?v=5"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -82,8 +82,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(b.dataset.tab!==undefined){tab=+b.dataset.tab;render();scrollTo(0,0);}
  else if(b.dataset.m!==undefined){const m=markers[+b.dataset.m];map.setView(m.getLatLng(),14);m.openPopup();}});
 document.addEventListener("toggle",e=>{const x=e.target;if(x.open&&x.dataset.v&&!x.querySelector("iframe")){const f=document.createElement("iframe");f.src=x.dataset.v+"embed/";f.allowFullscreen=true;x.appendChild(f);}},true);
-if(trip){const s=document.createElement("script");s.src=trip.id+".js?v=4";
- s.onload=()=>{if(trip.photos){const q=document.createElement("script");q.src=trip.id+"-photos.js?v=4";q.onload=()=>T&&render();document.body.appendChild(q);}T=window.TRIP;$("#title").textContent=T.title;$("#period").textContent=T.period;$("#home").hidden=false;setMap();render();};
+if(trip){const s=document.createElement("script");s.src=trip.id+".js?v=5";
+ s.onload=()=>{if(trip.photos){const q=document.createElement("script");q.src=trip.id+"-photos.js?v=5";q.onload=()=>T&&render();document.body.appendChild(q);}T=window.TRIP;$("#title").textContent=T.title;$("#period").textContent=T.period;$("#home").hidden=false;setMap();render();};
  s.onerror=()=>$("#list").textContent="여행 데이터를 불러오지 못했습니다.";document.body.appendChild(s);}
 else{$("#map").hidden=true;const S=window.SECTIONS;
  $("#tabs").innerHTML=S.map((g,i)=>`<a href="#sec${i+1}">${esc(g.short)} ${g.list.length}</a>`).join("");

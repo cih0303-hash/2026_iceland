@@ -24,6 +24,11 @@ window.SECTIONS = [
     {id:"f2023-jirisan",   title:"2023. 지리산문화권"},
     {id:"f2023-yeosu",     title:"2023. 여수답사"},
     {id:"f2024-busan",     title:"2024. 부산-통영"},
-    {id:"f2024-amtaedo",   title:"2024. 암태도-신안"}
+    {id:"f2024-amtaedo",   title:"2024. 암태도-신안"},
+    {id:"f2024-harbin",    title:"2024. 하얼빈 및 주변지역"},
+    {id:"f2024-kansai",    title:"2024. 일본 교토-나라 및 오사카"},
+    {id:"f2024-border",    title:"2024. 중국 조중접경지역 및 하얼빈"},
+    {id:"f2025-okinawa",   title:"2025. 오끼나와"},
+    {id:"f2026-yeoju",     title:"2026. 경기 여주"}
   ]}
 ];
